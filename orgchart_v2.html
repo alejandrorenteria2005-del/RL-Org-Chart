@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remote Latinos — Org Chart</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg: #0c0c14;
+  --surface: #141420;
+  --card: #1c1c2c;
+  --card2: #21213a;
+  --border: #2e2e48;
+  --border2: #3a3a58;
+  --text: #e4e4f0;
+  --sub: #9898b8;
+  --muted: #5a5a80;
+  --gold: #f5c842;
+  --sidebar-w: 300px;
+
+  --c-ceo:       #f5c842;
+  --c-ops:       #8b7cf8;
+  --c-platform:  #38d9f5;
+  --c-sales:     #f5607a;
+  --c-marketing: #4cd97a;
+  --c-hiring:    #f5a23c;
+  --c-recruit:   #b87cf8;
+  --c-systems:   #f57c5a;
+  --c-finance:   #f55a5a;
+}
+
+html, body { height:100%; overflow:hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.topbar-logo {
+  display: flex; align-items: center; gap: 10px;
+}
+.topbar-logo .mark {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--c-ceo), #f59642);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 13px; color: #000;
+}
+.topbar-logo h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 700;
+  color: var(--text);
+}
+.topbar-logo h1 span { color: var(--sub); font-weight: 400; }
+
+.topbar-filters {
+  display: flex; gap: 6px; margin-left: 20px; flex-wrap: wrap;
+}
+.filter-btn {
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--sub);
+  font-family: 'Inter', sans-serif;
+  font-size: 11px; font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.filter-btn:hover { border-color: var(--border2); color: var(--text); }
+.filter-btn.active { background: var(--filter-color, var(--c-ops)); border-color: transparent; color: #000; font-weight: 600; }
+
+.topbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.zoom-btn {
+  width: 28px; height: 28px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--sub);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; transition: all 0.15s;
+}
+.zoom-btn:hover { background: var(--card2); color: var(--text); }
+.zoom-label { font-size: 11px; color: var(--sub); min-width: 36px; text-align: center; }
+
+/* ── MAIN LAYOUT ── */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── CANVAS AREA ── */
+.canvas-wrap {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(139,124,248,0.04) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(56,217,245,0.03) 0%, transparent 50%);
+  cursor: grab;
+}
+.canvas-wrap:active { cursor: grabbing; }
+
+.canvas {
+  display: inline-block;
+  padding: 40px 60px 80px;
+  transform-origin: top left;
+  user-select: none;
+}
+
+/* ── TREE NODES ── */
+.tree-root { display: flex; flex-direction: column; align-items: center; }
+
+.node-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.children-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  position: relative;
+}
+
+/* Connector lines */
+.v-line {
+  width: 2px;
+  background: var(--border2);
+  margin: 0 auto;
+}
+.v-line.from-card { height: 20px; }
+.v-line.to-card   { height: 20px; }
+
+.h-line-wrap {
+  position: relative;
+  height: 2px;
+}
+.h-line {
+  position: absolute;
+  top: 0;
+  height: 2px;
+  background: var(--border2);
+}
+
+.child-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── CARDS ── */
+.card {
+  width: 200px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 14px 12px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--node-color, var(--c-ops));
+  border-radius: 12px 12px 0 0;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--node-color, var(--c-ops));
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.card.dimmed { opacity: 0.2; pointer-events: none; }
+.card.highlighted { border-color: var(--node-color, var(--c-ops)); }
+
+.card.ceo-card {
+  width: 220px;
+  background: linear-gradient(135deg, #1a1808, #1c1c2c);
+}
+
+.card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--node-color, var(--c-ops));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 11px; color: #000;
+  flex-shrink: 0;
+}
+.card-name { font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--text); }
+.card-role { font-size: 10px; color: var(--sub); margin-top: 1px; }
+
+.card-bottom {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.card-salary {
+  font-size: 11px; font-weight: 600;
+  color: var(--node-color, var(--c-ops));
+}
+.card-dept-tag {
+  font-size: 9px; font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--node-color, var(--c-ops)) 15%, transparent);
+  color: var(--node-color, var(--c-ops));
+}
+.card-hourly { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+/* ── SIDEBAR / DETAIL PANEL ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width 0.2s;
+}
+.sidebar.closed { width: 0; border: none; }
+
+.sidebar-header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.sidebar-close {
+  width: 24px; height: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer; color: var(--sub); font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.sidebar-close:hover { background: var(--border2); color: var(--text); }
+
+.sidebar-body { flex: 1; overflow-y: auto; padding: 18px; }
+.sidebar-body::-webkit-scrollbar { width: 4px; }
+.sidebar-body::-webkit-scrollbar-track { background: transparent; }
+.sidebar-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.detail-avatar {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 20px; color: #000;
+  margin-bottom: 12px;
+}
+.detail-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+.detail-role { font-size: 12px; color: var(--sub); margin-bottom: 16px; }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.detail-field {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.detail-field.full { grid-column: 1 / -1; }
+.detail-field label {
+  display: block; font-size: 9px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;
+}
+.detail-field .val { font-size: 12px; font-weight: 500; color: var(--text); }
+.detail-field .val.salary { font-size: 16px; font-weight: 700; color: var(--gold); }
+.detail-field .val.green { color: #4cd97a; }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.dtag {
+  padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500;
+}
+
+.sidebar-empty {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; gap: 8px; padding: 40px;
+  text-align: center;
+}
+.sidebar-empty .icon { font-size: 32px; opacity: 0.3; }
+.sidebar-empty p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* ── LEGEND STRIP ── */
+.legend {
+  height: 36px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 20px;
+  flex-shrink: 0; overflow-x: auto;
+}
+.legend::-webkit-scrollbar { display: none; }
+.legend-item { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; }
+.legend-item span { font-size: 10px; color: var(--muted); }
+
+/* canvas scrollbar */
+.canvas-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.canvas-wrap::-webkit-scrollbar-track { background: var(--bg); }
+.canvas-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="mark">RL</div>
+    <h1>Remote Latinos <span>/ Org Chart</span></h1>
+  </div>
+  <div class="topbar-filters" id="filters">
+    <button class="filter-btn active" style="--filter-color:#e4e4f0;color:#000" onclick="filterBy('all',this)">All</button>
+    <button class="filter-btn" style="--filter-color:var(--c-ops)"       onclick="filterBy('Operations',this)">Operations</button>
+    <button class="filter-btn" style="--filter-color:var(--c-platform)"  onclick="filterBy('Marketplace',this)">Marketplace</button>
+    <button class="filter-btn" style="--filter-color:var(--c-sales)"     onclick="filterBy('Sales',this)">Sales</button>
+    <button class="filter-btn" style="--filter-color:var(--c-marketing)" onclick="filterBy('Marketing',this)">Marketing</button>
+    <button class="filter-btn" style="--filter-color:var(--c-hiring)"    onclick="filterBy('Hiring',this)">Hiring</button>
+    <button class="filter-btn" style="--filter-color:var(--c-recruit)"   onclick="filterBy('Recruiting',this)">Recruiting</button>
+    <button class="filter-btn" style="--filter-color:var(--c-systems)"   onclick="filterBy('Systems',this)">Systems</button>
+  </div>
+  <div class="topbar-right">
+    <button class="zoom-btn" onclick="adjustZoom(-0.1)">−</button>
+    <span class="zoom-label" id="zoomLabel">100%</span>
+    <button class="zoom-btn" onclick="adjustZoom(0.1)">+</button>
+    <button class="zoom-btn" onclick="resetZoom()" title="Reset view">⌂</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas" id="canvas"></div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Team Member</span>
+      <button class="sidebar-close" onclick="closeSidebar()">✕</button>
+    </div>
+    <div class="sidebar-body" id="sidebarBody">
+      <div class="sidebar-empty">
+        <div class="icon">👆</div>
+        <p>Click any card to see details</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><div class="ldot" style="background:var(--c-ceo)"></div><span>CEO</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-ops)"></div><span>Operations</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-platform)"></div><span>Marketplace / Dev</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-sales)"></div><span>Sales</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-marketing)"></div><span>Marketing / Content</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-hiring)"></div><span>Hiring Consultants</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-recruit)"></div><span>Recruiting</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-systems)"></div><span>Systems / IT</span></div>
+  <div class="legend-item"><div class="ldot" style="background:var(--c-finance)"></div><span>Finance</span></div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA  (from RRoster.xlsx + payroll sheet)
+// ─────────────────────────────────────────────
+const PEOPLE = {
+  'Omer Bloch': {
+    role: 'CEO', dept: 'CEO', coreDept: 'CEO',
+    supervisor: null, managers: [],
+    hourly: 31.25, monthly: 5000, contract: 'Fixed', payment: 'Semi-Monthly',
+    country: 'United States', email: 'omer@remotelatinos.com',
+    labels: ['CEO'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-ceo)', filterKey: 'all'
+  },
+  'Mar Alamo': {
+    role: 'Product Manager', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Omer Bloch', managers: ['Esteban Andrade','Omer Bloch'],
+    hourly: 9.38, monthly: 1500, contract: 'Fixed', payment: 'Monthly',
+    country: 'Venezuela', email: 'mar@remotelatinos.com',
+    labels: ['Platform Development','Operations'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  'Manuel Renteria': {
+    role: 'Operations Manager', dept: 'Operations', coreDept: 'Operations',
+    supervisor: 'Omer Bloch', managers: ['Omer Bloch'],
+    hourly: 15.63, monthly: 2500, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'manuel@remotelatinos.com',
+    labels: ['Operations'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-ops)', filterKey: 'Operations'
+  },
+  'Esteban Andrade': {
+    role: 'CMO', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'Omer Bloch', managers: [],
+    hourly: null, monthly: null, contract: null, payment: null,
+    country: '—', email: '—',
+    labels: ['Marketing','Content'], category: 'Leader', platform: '—',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  'Johan Giraldo': {
+    role: 'Hybrid Closer', dept: 'Sales', coreDept: 'Sales',
+    supervisor: 'Omer Bloch', managers: ['Omer Bloch'],
+    hourly: 7.5, monthly: 1200, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'johan@remotelatinos.com',
+    labels: ['Sales'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-sales)', filterKey: 'Sales'
+  },
+  'Jane Ahmed': {
+    role: 'Appointment Setter', dept: 'Sales', coreDept: 'Sales',
+    supervisor: 'Omer Bloch', managers: ['Omer Bloch'],
+    hourly: 7.5, monthly: 1200, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Egypt', email: 'jane@remotelatinos.com',
+    labels: ['Sales'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-sales)', filterKey: 'Sales'
+  },
+  'Santiago Montoya': {
+    role: 'Sales', dept: 'Sales', coreDept: 'Sales',
+    supervisor: 'Omer Bloch', managers: ['Omer Bloch'],
+    hourly: 7.5, monthly: 1200, contract: 'By Commissions', payment: 'Semi-Monthly',
+    country: '—', email: 'santiago@remotelatinos.com',
+    labels: ['Sales'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-sales)', filterKey: 'Sales'
+  },
+  'Michael Dutra': {
+    role: 'Hybrid Closer', dept: 'Sales', coreDept: 'Sales',
+    supervisor: 'Omer Bloch', managers: ['Omer Bloch'],
+    hourly: 0, monthly: 0, contract: 'By Commissions', payment: 'Semi-Monthly',
+    country: 'United States', email: 'michael.d@remotelatinos.com',
+    labels: ['Sales'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-sales)', filterKey: 'Sales'
+  },
+  'Armani Taffa': {
+    role: 'Hybrid Closer', dept: 'Sales', coreDept: 'Sales',
+    supervisor: 'Omer Bloch', managers: ['Omer Bloch'],
+    hourly: 0, monthly: 0, contract: 'By Commissions', payment: 'Semi-Monthly',
+    country: 'Spain', email: 'armani@remotelatinos.com',
+    labels: ['Sales'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-sales)', filterKey: 'Sales'
+  },
+
+  // Mar's reports
+  'Daniel Villa': {
+    role: 'QA Assistant', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Mar Alamo', managers: ['Esteban Andrade','Omer Bloch'],
+    hourly: 5.7, monthly: 912, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Bolivia', email: 'daniel@remotelatinos.com',
+    labels: ['Platform Development'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  'Luis Alvarez': {
+    role: 'Backend Developer', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Mar Alamo', managers: ['Esteban Andrade','Omer Bloch'],
+    hourly: 17.5, monthly: 2800, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Venezuela', email: 'luis@remotelatinos.com',
+    labels: ['Platform Development'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  'Laura Gómez': {
+    role: 'UI/UX Designer', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Mar Alamo', managers: ['Esteban Andrade','Omer Bloch'],
+    hourly: 5, monthly: 800, contract: 'Fixed', payment: 'Monthly',
+    country: 'Colombia', email: 'lauragomez@remotelatinos.com',
+    labels: ['Platform Development'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  'Daniel Amador': {
+    role: 'Frontend Developer', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Mar Alamo', managers: ['Esteban Andrade','Omer Bloch'],
+    hourly: 12.5, monthly: 2000, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'daniel.amador@remotelatinos.com',
+    labels: ['Platform Development'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  'Marialejandra Torrenegra': {
+    role: 'QA Tester', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Mar Alamo', managers: [],
+    hourly: 7.7, monthly: 1232, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: '—', email: 'marialejandra@remotelatinos.com',
+    labels: ['Platform Development'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  // Manuel's reports
+  'Mateo Cortazar': {
+    role: 'Hiring Consultant Lead', dept: 'Hiring', coreDept: 'Operations',
+    supervisor: 'Manuel Renteria', managers: ['Omer Bloch'],
+    hourly: 15, monthly: 2400, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'mateo@remotelatinos.com',
+    labels: ['Hiring Consultants'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-hiring)', filterKey: 'Hiring'
+  },
+  'Minerva Solarte': {
+    role: 'Recruiter / Coordinator', dept: 'Recruiting', coreDept: 'Operations',
+    supervisor: 'Manuel Renteria', managers: ['Omer Bloch'],
+    hourly: 7.81, monthly: 1250, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Venezuela', email: 'Minerva@remotelatinos.com',
+    labels: ['Candidate Success','Recruiter'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-recruit)', filterKey: 'Recruiting'
+  },
+  'Laura Cortés': {
+    role: 'Project Operator', dept: 'Operations', coreDept: 'Operations Systems',
+    supervisor: 'Manuel Renteria', managers: ['Omer Bloch'],
+    hourly: 11.25, monthly: 1800, contract: 'Fixed', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'laura.c@remotelatinos.com',
+    labels: ['Operations'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-ops)', filterKey: 'Operations'
+  },
+  'Andres Sierra': {
+    role: 'SEO Specialist', dept: 'Marketing', coreDept: 'SEO',
+    supervisor: 'Manuel Renteria', managers: ['Omer Bloch'],
+    hourly: 6.25, monthly: 1000, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Venezuela', email: 'andres@remotelatinos.com',
+    labels: ['Platform Development','Marketing'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  // Laura Cortés's report
+  'Luis Martinez': {
+    role: 'Systems Specialist', dept: 'Systems', coreDept: 'Systems',
+    supervisor: 'Laura Cortés', managers: ['Manuel Renteria'],
+    hourly: 7.19, monthly: 1150, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Mexico', email: 'luis.m@remotelatinos.com',
+    labels: ['Operations','It Support'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-systems)', filterKey: 'Systems'
+  },
+  // Mateo's reports
+  'Matt Chavez': {
+    role: 'Hiring Consultant', dept: 'Hiring', coreDept: 'Operations',
+    supervisor: 'Mateo Cortazar', managers: ['Manuel Renteria'],
+    hourly: 12.5, monthly: 2000, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'matt@remotelatinos.com',
+    labels: ['Hiring Consultants'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-hiring)', filterKey: 'Hiring'
+  },
+  'Jorge Estrada': {
+    role: 'Hiring Consultant', dept: 'Hiring', coreDept: 'Operations',
+    supervisor: 'Mateo Cortazar', managers: ['Manuel Renteria'],
+    hourly: 9.38, monthly: 1500, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'jorge@remotelatinos.com',
+    labels: ['Hiring Consultants'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-hiring)', filterKey: 'Hiring'
+  },
+  // Minerva's reports
+  'Luisana López': {
+    role: 'Recruiter', dept: 'Recruiting', coreDept: 'Operations',
+    supervisor: 'Minerva Solarte', managers: ['Manuel Renteria'],
+    hourly: 7.5, monthly: 1200, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Venezuela', email: 'luisana@remotelatinos.com',
+    labels: ['Candidate Success','Recruiter'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-recruit)', filterKey: 'Recruiting'
+  },
+  'Ricardo Bogotá': {
+    role: 'Recruiter', dept: 'Recruiting', coreDept: 'Operations',
+    supervisor: 'Minerva Solarte', managers: ['Manuel Renteria'],
+    hourly: 7.5, monthly: 1200, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'ricardo@remotelatinos.com',
+    labels: ['Candidate Success','Recruiter'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-recruit)', filterKey: 'Recruiting'
+  },
+  // Esteban's reports
+  'MaFe Morales': {
+    role: 'Marketing Co-Lead', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'Esteban Andrade', managers: ['Esteban Andrade'],
+    hourly: 5.63, monthly: 900, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'Maria@remotelatinos.com',
+    labels: ['Content','Marketing'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  'Paola Briñez': {
+    role: 'Marketing Co-Lead', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'Esteban Andrade', managers: ['Esteban Andrade'],
+    hourly: 12.5, monthly: 2000, contract: 'Fixed', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'paola.r@remotelatinos.com',
+    labels: ['Content','Marketing'], category: 'Leader', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  'David Guataquira': {
+    role: 'Content Consultant', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'Paola Briñez', managers: ['Esteban Andrade'],
+    hourly: 13, monthly: 2080, contract: 'By Project', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'david.g@remotelatinos.com',
+    labels: ['Content'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  'Nicolas Urrego': {
+    role: 'Social Media', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'MaFe Morales', managers: ['Esteban Andrade'],
+    hourly: 7.5, monthly: 1200, contract: 'Fixed', payment: 'Monthly',
+    country: '—', email: 'Nicolas@heselmedia.com',
+    labels: ['Marketing'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  // MaFe's reports
+  'David Borja': {
+    role: 'Video Editor & Graphic Design', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'MaFe Morales', managers: ['Esteban Andrade'],
+    hourly: 8.13, monthly: 1300, contract: 'Fixed', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'david@remotelatinos.com',
+    labels: ['Content'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+  'Jeyson Lesmes': {
+    role: 'Full Stack Developer', dept: 'Marketplace', coreDept: 'Market Place',
+    supervisor: 'Mar Alamo', managers: ['Esteban Andrade','Omer Bloch'],
+    hourly: 10, monthly: 1600, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'Colombia', email: 'Jeyson@remotelatinos.com',
+    labels: ['Platform Development'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-platform)', filterKey: 'Marketplace'
+  },
+  'Vanessa Beltrán': {
+    role: 'Content Growth Manager', dept: 'Marketing', coreDept: 'Marketing',
+    supervisor: 'MaFe Morales', managers: ['Esteban Andrade'],
+    hourly: 4, monthly: 640, contract: 'Hourly', payment: 'Semi-Monthly',
+    country: 'American Samoa', email: 'Laura@remotelatinos.com',
+    labels: ['Content'], category: 'Employee', platform: 'Thera',
+    color: 'var(--c-marketing)', filterKey: 'Marketing'
+  },
+};
+
+// ─────────────────────────────────────────────
+// TREE STRUCTURE
+// ─────────────────────────────────────────────
+const TREE = {
+  name: 'Omer Bloch',
+  children: [
+    {
+      name: 'Mar Alamo',
+      children: [
+        { name: 'Daniel Villa' },
+        { name: 'Luis Alvarez' },
+        { name: 'Laura Gómez' },
+        { name: 'Daniel Amador' },
+        { name: 'Marialejandra Torrenegra' },
+        { name: 'Jeyson Lesmes' },
+      ]
+    },
+    {
+      name: 'Manuel Renteria',
+      children: [
+        {
+          name: 'Mateo Cortazar',
+          children: [
+            { name: 'Matt Chavez' },
+            { name: 'Jorge Estrada' },
+          ]
+        },
+        {
+          name: 'Minerva Solarte',
+          children: [
+            { name: 'Luisana López' },
+            { name: 'Ricardo Bogotá' },
+          ]
+        },
+        {
+          name: 'Laura Cortés',
+          children: [
+            { name: 'Luis Martinez' },
+          ]
+        },
+        { name: 'Andres Sierra' },
+      ]
+    },
+    {
+      name: 'Esteban Andrade',
+      children: [
+        {
+          name: 'MaFe Morales',
+          children: [
+            { name: 'David Borja' },
+            { name: 'Vanessa Beltrán' },
+            { name: 'Nicolas Urrego' },
+          ]
+        },
+        {
+          name: 'Paola Briñez',
+          children: [
+            { name: 'David Guataquira' },
+          ]
+        },
+      ]
+    },
+    { name: 'Johan Giraldo' },
+    { name: 'Jane Ahmed' },
+    { name: 'Santiago Montoya' },
+    { name: 'Michael Dutra' },
+    { name: 'Armani Taffa' },
+  ]
+};
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+const GAP_X = 16, GAP_Y = 24, CARD_W = 200, CARD_H = 88;
+
+function initials(name) {
+  return name.split(' ').slice(0,2).map(n=>n[0]).join('').toUpperCase();
+}
+
+function salaryStr(p) {
+  if (!p) return '—';
+  if (p.contract === 'By Commissions') return 'Commission';
+  if (p.contract === 'By Project') return `$${p.monthly.toLocaleString()}/proj`;
+  if (p.monthly > 0) return `$${p.monthly.toLocaleString()}/mo`;
+  return '—';
+}
+
+function salaryClass(p) {
+  if (!p) return '';
+  if (p.contract === 'By Commissions') return 'green';
+  if (p.monthly > 0) return 'salary';
+  return '';
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+function buildNode(node, isRoot = false) {
+  const p = PEOPLE[node.name] || {};
+  const color = p.color || 'var(--c-ops)';
+  const kids = node.children || [];
+  const isCEO = isRoot;
+
+  const cardClass = isCEO ? 'card ceo-card' : 'card';
+  const cardHtml = `
+    <div class="${cardClass}" style="--node-color:${color}" 
+         data-name="${node.name}" 
+         data-filter="${p.filterKey||'all'}"
+         onclick="selectCard('${node.name.replace(/'/g,"\\'")}')">
+      <div class="card-top">
+        <div class="avatar">${initials(node.name)}</div>
+        <div>
+          <div class="card-name">${node.name}</div>
+          <div class="card-role">${p.role||'—'}</div>
+        </div>
+      </div>
+      <div class="card-bottom">
+        <div>
+          <div class="card-salary">${salaryStr(p)}</div>
+          ${p.hourly && p.hourly > 0 ? `<div class="card-hourly">$${p.hourly}/hr</div>` : ''}
+        </div>
+        <div class="card-dept-tag">${p.dept||''}</div>
+      </div>
+    </div>`;
+
+  if (!kids.length) {
+    return `<div class="node-wrap">${cardHtml}</div>`;
+  }
+
+  // Build children
+  const childCols = kids.map(k => buildNode(k));
+  const childCount = kids.length;
+
+  // Widths for h-line
+  const totalChildW = childCount * CARD_W + (childCount - 1) * GAP_X;
+  const hLineLeft = CARD_W / 2;
+  const hLineRight = totalChildW - CARD_W / 2;
+  const hLineW = hLineRight - hLineLeft;
+
+  return `
+    <div class="node-wrap">
+      ${cardHtml}
+      <div class="v-line from-card"></div>
+      ${childCount > 1 ? `
+        <div class="h-line-wrap" style="width:${totalChildW}px; position:relative; height:2px;">
+          <div class="h-line" style="left:${hLineLeft}px; width:${hLineW}px;"></div>
+        </div>` : ''}
+      <div class="children-row" style="gap:${GAP_X}px; align-items:flex-start;">
+        ${kids.map(k => `
+          <div class="child-col">
+            <div class="v-line to-card"></div>
+            ${buildNode(k)}
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+document.getElementById('canvas').innerHTML = buildNode(TREE, true);
+
+// ─────────────────────────────────────────────
+// ZOOM & PAN
+// ─────────────────────────────────────────────
+let zoom = 1;
+const canvas = document.getElementById('canvas');
+const wrap = document.getElementById('canvasWrap');
+
+function adjustZoom(delta) {
+  zoom = Math.min(2, Math.max(0.3, zoom + delta));
+  canvas.style.transform = `scale(${zoom})`;
+  document.getElementById('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+}
+
+function resetZoom() {
+  zoom = 1;
+  canvas.style.transform = `scale(1)`;
+  document.getElementById('zoomLabel').textContent = '100%';
+  wrap.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+}
+
+// Mouse wheel zoom
+wrap.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    adjustZoom(e.deltaY < 0 ? 0.1 : -0.1);
+  }
+}, { passive: false });
+
+// Pan by drag
+let isDragging = false, startX, startY, scrollLeft, scrollTop;
+wrap.addEventListener('mousedown', e => {
+  if (e.target.closest('.card')) return;
+  isDragging = true;
+  startX = e.pageX - wrap.offsetLeft;
+  startY = e.pageY - wrap.offsetTop;
+  scrollLeft = wrap.scrollLeft;
+  scrollTop = wrap.scrollTop;
+  wrap.style.cursor = 'grabbing';
+});
+window.addEventListener('mouseup', () => { isDragging = false; wrap.style.cursor = 'grab'; });
+wrap.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  e.preventDefault();
+  const x = e.pageX - wrap.offsetLeft;
+  const y = e.pageY - wrap.offsetTop;
+  wrap.scrollLeft = scrollLeft - (x - startX);
+  wrap.scrollTop = scrollTop - (y - startY);
+});
+
+// ─────────────────────────────────────────────
+// SIDEBAR
+// ─────────────────────────────────────────────
+function selectCard(name) {
+  const p = PEOPLE[name];
+  if (!p) return;
+
+  const color = p.color || 'var(--c-ops)';
+  const colorVal = getComputedStyle(document.documentElement).getPropertyValue(
+    color.replace('var(','').replace(')','').trim()
+  ).trim() || '#8b7cf8';
+
+  const sal = p.monthly > 0 ? `$${p.monthly.toLocaleString()}/mo` :
+              p.contract === 'By Commissions' ? 'Commission Only' :
+              p.contract === 'By Project' ? `$${(p.monthly||0).toLocaleString()}/proj` : 'Not Listed';
+  const salC = p.monthly > 0 ? 'salary' : (p.contract === 'By Commissions' ? 'green' : '');
+
+  const labelsHtml = (p.labels||[]).map(l =>
+    `<span class="dtag" style="background:color-mix(in srgb, ${color} 15%, transparent);color:${color}">${l}</span>`
+  ).join('');
+
+  const managersHtml = p.managers && p.managers.length ?
+    p.managers.map(m => `<span class="dtag" style="background:var(--card2);color:var(--sub)">${m}</span>`).join(' ') : '—';
+
+  document.getElementById('sidebarBody').innerHTML = `
+    <div class="detail-avatar" style="background:${color}">${initials(name)}</div>
+    <div class="detail-name">${name}</div>
+    <div class="detail-role">${p.role}</div>
+
+    <div class="detail-grid">
+      <div class="detail-field full">
+        <label>Monthly Pay</label>
+        <div class="val ${salC}">${sal}</div>
+      </div>
+      <div class="detail-field">
+        <label>Hourly Rate</label>
+        <div class="val">${p.hourly ? '$' + p.hourly + '/hr' : '—'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Contract</label>
+        <div class="val">${p.contract || '—'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Payment</label>
+        <div class="val">${p.payment || '—'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Platform</label>
+        <div class="val">${p.platform || '—'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Department</label>
+        <div class="val">${p.dept}</div>
+      </div>
+      <div class="detail-field">
+        <label>Category</label>
+        <div class="val">${p.category || '—'}</div>
+      </div>
+      <div class="detail-field">
+        <label>Country</label>
+        <div class="val">${p.country}</div>
+      </div>
+      <div class="detail-field full">
+        <label>Email</label>
+        <div class="val" style="font-size:11px;word-break:break-all">${p.email}</div>
+      </div>
+      <div class="detail-field full">
+        <label>Reports To (Immediate)</label>
+        <div class="val">${p.supervisor || '— (Top of org)'}</div>
+      </div>
+      <div class="detail-field full">
+        <label>Manager(s)</label>
+        <div class="tag-row">${managersHtml}</div>
+      </div>
+      <div class="detail-field full">
+        <label>Teams / Labels</label>
+        <div class="tag-row">${labelsHtml || '—'}</div>
+      </div>
+    </div>`;
+
+  document.getElementById('sidebar').classList.remove('closed');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.add('closed');
+}
+
+// ─────────────────────────────────────────────
+// FILTER
+// ─────────────────────────────────────────────
+let activeFilter = 'all';
+
+function filterBy(key, btn) {
+  activeFilter = key;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.querySelectorAll('.card').forEach(card => {
+    const fk = card.dataset.filter;
+    if (key === 'all') {
+      card.classList.remove('dimmed');
+    } else {
+      const p = PEOPLE[card.dataset.name];
+      const matches = p && (p.filterKey === key || p.dept === key ||
+        (key === 'Marketplace' && p.labels && p.labels.some(l => l.includes('Platform'))) ||
+        (key === 'Marketing' && p.labels && p.labels.some(l => l.includes('Content') || l.includes('Marketing'))) ||
+        (key === 'Recruiting' && p.labels && p.labels.some(l => l.includes('Recruit') || l.includes('Candidate'))) ||
+        (key === 'Systems' && p.labels && p.labels.some(l => l.includes('It Support') || l.includes('Operations'))) );
+      card.classList.toggle('dimmed', !matches);
+    }
+  });
+}
+</script>
+</body>
+</html>
